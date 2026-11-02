@@ -1,0 +1,64 @@
+prompt,threads,n,metric,unit,storage,mean,reported_pm
+pp128,12,1,Prefill latency,ms,recompute,710.11,0.00
+pp128,12,1,Prefill latency,ms,DRAM,33.60,0.00
+pp128,12,1,Prefill latency,ms,SSD (io-uring + o_direct),52.26,0.00
+pp128,12,1,Prefill eval,tokens/s,recompute,180.48,0.00
+pp128,12,1,Prefill eval,tokens/s,DRAM,31.31,0.00
+pp128,12,1,Prefill eval,tokens/s,SSD (io-uring + o_direct),33.36,0.00
+pp128,12,1,Effective prompt,tokens/s,recompute,180.25,0.00
+pp128,12,1,Effective prompt,tokens/s,DRAM,3809.52,0.00
+pp128,12,1,Effective prompt,tokens/s,SSD (io-uring + o_direct),2449.17,0.00
+pp256,12,1,Prefill latency,ms,recompute,1225.36,0.00
+pp256,12,1,Prefill latency,ms,DRAM,38.44,0.00
+pp256,12,1,Prefill latency,ms,SSD (io-uring + o_direct),69.95,0.00
+pp256,12,1,Prefill eval,tokens/s,recompute,209.07,0.00
+pp256,12,1,Prefill eval,tokens/s,DRAM,27.73,0.00
+pp256,12,1,Prefill eval,tokens/s,SSD (io-uring + o_direct),33.15,0.00
+pp256,12,1,Effective prompt,tokens/s,recompute,208.92,0.00
+pp256,12,1,Effective prompt,tokens/s,DRAM,6660.20,0.00
+pp256,12,1,Effective prompt,tokens/s,SSD (io-uring + o_direct),3659.97,0.00
+pp512,12,1,Prefill latency,ms,recompute,2612.82,0.00
+pp512,12,1,Prefill latency,ms,DRAM,36.97,0.00
+pp512,12,1,Prefill latency,ms,SSD (io-uring + o_direct),113.80,0.00
+pp512,12,1,Prefill eval,tokens/s,recompute,196.09,0.00
+pp512,12,1,Prefill eval,tokens/s,DRAM,30.95,0.00
+pp512,12,1,Prefill eval,tokens/s,SSD (io-uring + o_direct),29.28,0.00
+pp512,12,1,Effective prompt,tokens/s,recompute,195.96,0.00
+pp512,12,1,Effective prompt,tokens/s,DRAM,13847.70,0.00
+pp512,12,1,Effective prompt,tokens/s,SSD (io-uring + o_direct),4498.98,0.00
+pp1024,12,1,Prefill latency,ms,recompute,5631.76,0.00
+pp1024,12,1,Prefill latency,ms,DRAM,45.12,0.00
+pp1024,12,1,Prefill latency,ms,SSD (io-uring + o_direct),123.97,0.00
+pp1024,12,1,Prefill eval,tokens/s,recompute,181.94,0.00
+pp1024,12,1,Prefill eval,tokens/s,DRAM,26.19,0.00
+pp1024,12,1,Prefill eval,tokens/s,SSD (io-uring + o_direct),28.74,0.00
+pp1024,12,1,Effective prompt,tokens/s,recompute,181.83,0.00
+pp1024,12,1,Effective prompt,tokens/s,DRAM,22693.99,0.00
+pp1024,12,1,Effective prompt,tokens/s,SSD (io-uring + o_direct),8260.12,0.00
+pp2048,12,1,Prefill latency,ms,recompute,11417.19,0.00
+pp2048,12,1,Prefill latency,ms,DRAM,53.97,0.00
+pp2048,12,1,Prefill latency,ms,SSD (io-uring + o_direct),147.61,0.00
+pp2048,12,1,Prefill eval,tokens/s,recompute,179.49,0.00
+pp2048,12,1,Prefill eval,tokens/s,DRAM,23.59,0.00
+pp2048,12,1,Prefill eval,tokens/s,SSD (io-uring + o_direct),24.74,0.00
+pp2048,12,1,Effective prompt,tokens/s,recompute,179.38,0.00
+pp2048,12,1,Effective prompt,tokens/s,DRAM,37943.75,0.00
+pp2048,12,1,Effective prompt,tokens/s,SSD (io-uring + o_direct),13874.34,0.00
+pp4096,12,1,Prefill latency,ms,recompute,26412.80,0.00
+pp4096,12,1,Prefill latency,ms,DRAM,83.23,0.00
+pp4096,12,1,Prefill latency,ms,SSD (io-uring + o_direct),201.84,0.00
+pp4096,12,1,Prefill eval,tokens/s,recompute,155.16,0.00
+pp4096,12,1,Prefill eval,tokens/s,DRAM,16.03,0.00
+pp4096,12,1,Prefill eval,tokens/s,SSD (io-uring + o_direct),23.21,0.00
+pp4096,12,1,Effective prompt,tokens/s,recompute,155.08,0.00
+pp4096,12,1,Effective prompt,tokens/s,DRAM,49212.56,0.00
+pp4096,12,1,Effective prompt,tokens/s,SSD (io-uring + o_direct),20293.12,0.00
+pp8192,12,1,Prefill latency,ms,recompute,61957.94,0.00
+pp8192,12,1,Prefill latency,ms,DRAM,95.58,0.00
+pp8192,12,1,Prefill latency,ms,SSD (io-uring + o_direct),303.90,0.00
+pp8192,12,1,Prefill eval,tokens/s,recompute,132.28,0.00
+pp8192,12,1,Prefill eval,tokens/s,DRAM,17.67,0.00
+pp8192,12,1,Prefill eval,tokens/s,SSD (io-uring + o_direct),14.49,0.00
+pp8192,12,1,Effective prompt,tokens/s,recompute,132.22,0.00
+pp8192,12,1,Effective prompt,tokens/s,DRAM,85709.81,0.00
+pp8192,12,1,Effective prompt,tokens/s,SSD (io-uring + o_direct),26956.37,0.00

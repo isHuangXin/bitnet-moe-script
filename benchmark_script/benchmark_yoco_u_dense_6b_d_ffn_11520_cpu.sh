@@ -53,7 +53,7 @@ done
 # Check bench binary
 if [ ! -f "$BENCH" ]; then
     echo "ERROR: llama-bench not found: $BENCH"
-    echo "Run build_script/build_yoco_u.sh first."
+    echo "Run build_script/build_yoco_moe_cpu.sh first."
     exit 1
 fi
 

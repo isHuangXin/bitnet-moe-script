@@ -18,7 +18,7 @@ if [[ $# -gt 1 || ! $JOBS =~ ^[1-9][0-9]*$ ]]; then
     exit 1
 fi
 
-# 通用 cmake 参数，与 build_yoco_moe_models.sh 保持一致
+# 通用 cmake 参数，与 build_yoco_moe_cpu.sh 保持一致
 CMAKE_COMMON=(
     -DCMAKE_BUILD_TYPE=Release
     -DCMAKE_C_COMPILER=clang

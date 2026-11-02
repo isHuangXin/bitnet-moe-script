@@ -1,0 +1,122 @@
+--- a/src/models/bitnet.cpp
++++ b/src/models/bitnet.cpp
+@@ -1,4 +1,5 @@
+ #include "models.h"
++#include "llama-kv-cache-iswa.h"
+ 
+ void llama_model_bitnet::load_arch_hparams(llama_model_loader & ml) {
+     ml.get_key(LLM_KV_ATTENTION_LAYERNORM_RMS_EPS, hparams.f_norm_rms_eps);
+@@ -6,9 +7,7 @@
+     // YOCO-U: read self-decoder iteration count (T), default 1
+     ml.get_key(LLM_KV_YOCO_U_ITERS, hparams.yoco_u_iters, false);
+ 
+-    // Read sliding window for YOCO self-decoder layers
+-    // YOCO implements window attention via attention mask, not cache-level SWA.
+-    // n_swa is stored as metadata but swa_type stays NONE (no cache truncation).
++    // Enable the self-decoder window after detecting standard YOCO tensors.
+     ml.get_key(LLM_KV_ATTENTION_SLIDING_WINDOW, hparams.n_swa, false);
+ 
+     // MoE: read expert FFN dimension from custom key
+@@ -203,6 +202,22 @@
+     yoco_cross_k       = create_tensor(tn(LLM_TENSOR_YOCO_CROSS_K,       "weight"), {n_embd, kv_dim}, TENSOR_NOT_REQUIRED);
+     yoco_cross_v       = create_tensor(tn(LLM_TENSOR_YOCO_CROSS_V,       "weight"), {n_embd, kv_dim}, TENSOR_NOT_REQUIRED);
+     yoco_cross_k_norm  = create_tensor(tn(LLM_TENSOR_YOCO_CROSS_K_NORM,  "weight"), {kv_dim}, TENSOR_NOT_REQUIRED);
++
++    if (T == 1 && hparams.n_swa > 0 && yoco_cross_kv_norm && yoco_cross_k && yoco_cross_v) {
++        int n_self_layers = 0;
++        while (n_self_layers < n_stored_layers && layers[n_self_layers].wk) {
++            ++n_self_layers;
++        }
++        if (n_self_layers > 0 && n_self_layers < n_stored_layers) {
++            hparams.swa_type = LLAMA_SWA_TYPE_STANDARD;
++            hparams.is_swa_impl.fill(0);
++            for (int il = 0; il < n_self_layers; ++il) {
++                hparams.is_swa_impl[il] = 1;
++            }
++            // Cross layers share the first non-SWA slot.
++            hparams.n_layer_kv_from_start = n_self_layers + 1;
++        }
++    }
+ }
+ 
+ std::unique_ptr<llm_graph_context> llama_model_bitnet::build_arch_graph(const llm_graph_params & params) const {
+@@ -232,6 +247,7 @@
+         }
+     }
+     const bool is_yoco = (n_self_layers_stored < n_stored_layers);
++    const bool cache_yoco_kv = is_yoco && yoco_u_iters == 1 && hparams.swa_type == LLAMA_SWA_TYPE_STANDARD;
+ 
+     // Effective layer count for inference (with T iterations)
+     const int n_effective = yoco_u_iters * n_self_layers_stored + (n_stored_layers - n_self_layers_stored);
+@@ -250,8 +266,12 @@
+     }
+ 
+     ggml_tensor * inp_pos = build_inp_pos();
+-    auto * inp_attn = build_attn_inp_kv();
+-    auto * inp_attn_nc = is_yoco ? build_attn_inp_no_cache() : nullptr;
++    auto * inp_attn = cache_yoco_kv ? nullptr : build_attn_inp_kv();
++    auto * inp_attn_iswa = cache_yoco_kv ? build_attn_inp_kv_iswa() : nullptr;
++    auto * inp_attn_nc = is_yoco && !cache_yoco_kv ? build_attn_inp_no_cache() : nullptr;
++    if (inp_attn_iswa) {
++        GGML_ASSERT(!inp_attn_iswa->self_k_rot && !inp_attn_iswa->self_v_rot);
++    }
+     ggml_tensor * inp_out_ids = build_inp_out_ids();
+ 
+     ggml_tensor * shared_K = nullptr;
+@@ -361,18 +381,35 @@
+ 
+                 cb(Qcur, "Qcur", il); cb(Kcur, "Kcur", il); cb(Vcur, "Vcur", il);
+ 
+-                cur = build_attn(inp_attn, NULL, NULL, NULL,
+-                        Qcur, Kcur, Vcur, nullptr, nullptr, nullptr,
+-                        1.0f/sqrtf(float(n_embd_head)), il);
++                if (cache_yoco_kv) {
++                    cur = build_attn(inp_attn_iswa, NULL, NULL, NULL,
++                            Qcur, Kcur, Vcur, nullptr, nullptr, nullptr,
++                            1.0f/sqrtf(float(n_embd_head)), il);
++                } else {
++                    cur = build_attn(inp_attn, NULL, NULL, NULL,
++                            Qcur, Kcur, Vcur, nullptr, nullptr, nullptr,
++                            1.0f/sqrtf(float(n_embd_head)), il);
++                }
+             } else {
+                 // Cross-decoder with shared KV
+                 GGML_ASSERT(shared_K && shared_V);
+                 // Cross-decoder: no RoPE on Q (shared K already has RoPE applied)
+                 cb(Qcur, "Qcur", il);
+ 
+-                cur = build_attn(inp_attn_nc, NULL, NULL, NULL,
+-                        Qcur, shared_K, shared_V, nullptr, nullptr, nullptr,
+-                        1.0f/sqrtf(float(n_embd_head)), il);
++                if (cache_yoco_kv) {
++                    const auto * mctx_base = inp_attn_iswa->mctx->get_base();
++                    ggml_build_forward_expand(gf, Qcur);
++                    cur = build_attn_mha(Qcur,
++                            mctx_base->get_k(ctx0, n_self_layers_stored),
++                            mctx_base->get_v(ctx0, n_self_layers_stored),
++                            nullptr, inp_attn_iswa->get_kq_mask(), nullptr, nullptr,
++                            1.0f/sqrtf(float(n_embd_head)), il);
++                    cb(cur, "kqv_out", il);
++                } else {
++                    cur = build_attn(inp_attn_nc, NULL, NULL, NULL,
++                            Qcur, shared_K, shared_V, nullptr, nullptr, nullptr,
++                            1.0f/sqrtf(float(n_embd_head)), il);
++                }
+             }
+ 
+             // diff_v3: gate + differential attention
+@@ -583,6 +620,14 @@
+ 
+             shared_V = ggml_mul_mat(ctx0, model.yoco_cross_v, normed);
+             shared_V = ggml_reshape_3d(ctx0, shared_V, n_embd_head, n_head_kv_cross, n_tokens);
++
++            if (cache_yoco_kv) {
++                const auto * mctx_base = inp_attn_iswa->mctx->get_base();
++                ggml_build_forward_expand(gf, shared_K);
++                ggml_build_forward_expand(gf, shared_V);
++                ggml_build_forward_expand(gf, mctx_base->cpy_k(ctx0, shared_K, inp_attn_iswa->get_k_idxs(), n_self_layers_stored));
++                ggml_build_forward_expand(gf, mctx_base->cpy_v(ctx0, shared_V, inp_attn_iswa->get_v_idxs(), n_self_layers_stored));
++            }
+         }
+     }
+ 

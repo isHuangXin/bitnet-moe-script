@@ -25,7 +25,7 @@ YOCO-MoE 模型的 GGUF 生成、构建与性能基准测试工具集。
 │   ├── generate_yoco_moe_30b_a3b_v3_models.py
 │   └── generate_yoco_u_moe_30b_a3b_v3_models.py
 ├── build_script/                   # BitNet llama.cpp 编译脚本
-│   └── build_yoco_moe_models.sh
+│   └── build_yoco_moe_cpu.sh
 ├── benchmark_script/               # CPU 基准测试脚本
 │   ├── benchmark_yoco_moe_30b_a3b_v3_cpu.sh
 │   └── benchmark_yoco_u_moe_30b_a3b_v3_cpu.sh
@@ -53,7 +53,7 @@ python generate_model_script/generate_yoco_u_moe_30b_a3b_v3_models.py --output-d
 ### 2. 构建 llama.cpp
 
 ```bash
-bash build_script/build_yoco_moe_models.sh
+bash build_script/build_yoco_moe_cpu.sh
 ```
 
 编译支持 YOCO 架构的 `llama-bench`、`llama-quantize`、`llama-embedding` 工具，启用 AVX-512 指令集优化。
