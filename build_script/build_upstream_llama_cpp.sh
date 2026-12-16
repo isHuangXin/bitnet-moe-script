@@ -2,7 +2,7 @@
 # ==========================================================
 # Build upstream llama.cpp (ggml-org/llama.cpp master branch)
 #
-# Source: /home/huangxin/code_list/BitNet/3rdparty/llama.cpp
+# Source: ../../BitNet/3rdparty/llama.cpp relative to this script
 # Branch: upstream-master
 #
 # Purpose: Build llama-bench for benchmarking Qwen3-30B-A3B
@@ -10,8 +10,8 @@
 # ==========================================================
 set -e
 
-LLAMA_DIR="/home/huangxin/code_list/BitNet/3rdparty/llama.cpp"
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+LLAMA_DIR="$(cd -- "${SCRIPT_DIR}/../../BitNet/3rdparty/llama.cpp" && pwd)"
 
 BUILD_DIR="${SCRIPT_DIR}/build_bin_upstream"
 

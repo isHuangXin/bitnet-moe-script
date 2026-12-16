@@ -554,7 +554,8 @@ def generate_i2s_gguf(f16_path: Path, output_path: Path):
     logger.info(f"  Output: {output_path}")
 
     # Find llama-quantize binary
-    quantize_bin = Path("/home/huangxin/code_list/bitnet-moe-script/build_script/build_bin_yoco_moe/bin/llama-quantize")
+    quantize_bin = (Path(__file__).resolve().parent.parent /
+                    "build_script" / "build_bin_yoco_moe" / "bin" / "llama-quantize")
     if not quantize_bin.exists():
         logger.error(f"llama-quantize not found at {quantize_bin}")
         sys.exit(1)
@@ -602,7 +603,7 @@ def main():
     )
     parser.add_argument(
         "--output-dir", type=str,
-        default="/data3/huangxin/model_list/yoco-moe-30b-a3b-v3",
+        default="/home/v-huanxin/model_list/yoco-moe-30b-a3b-v3",
         help="Output directory",
     )
     parser.add_argument(
@@ -664,11 +665,13 @@ def main():
     )
 
     print("\n" + "=" * 60)
-    print("YOCO-MoE-30B-A3B-V3 Models Generated (F16 + I2_S)!")
+    formats = "F16" if args.skip_i2s else "F16 + I2_S"
+    print(f"YOCO-MoE-30B-A3B-V3 Models Generated ({formats})!")
     print(f"  F16 Model:  {f16_path}")
     print(f"  F16 Size:   {f16_path.stat().st_size / (1024**3):.2f} GB")
-    print(f"  I2_S Model: {i2s_path}")
-    print(f"  I2_S Size:  {i2s_path.stat().st_size / (1024**2):.1f} MB")
+    if not args.skip_i2s:
+        print(f"  I2_S Model: {i2s_path}")
+        print(f"  I2_S Size:  {i2s_path.stat().st_size / (1024**2):.1f} MB")
     print("=" * 60)
     print(f"\nConfig:")
     print(f"  d_model={config['hidden_size']}, d_ffn={config['intermediate_size']}")

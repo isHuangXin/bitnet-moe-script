@@ -7,15 +7,25 @@
 # Examples:
 #   bash benchmark_yoco_moe_30b_a3b_v3_cpu.sh 8
 #   bash benchmark_yoco_moe_30b_a3b_v3_cpu.sh 8 0
+# Quick check:
+#   PROMPT_TOKENS=8 GEN_TOKENS=2 REPETITIONS=1 BATCH_SIZE=8 UBATCH_SIZE=8 bash benchmark_yoco_moe_30b_a3b_v3_cpu.sh 4
 
 set -e
 
-MODEL_DIR="/data3/huangxin/model_list/yoco-moe-30b-a3b-v3"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+MODEL_DIR="${MODEL_DIR:-/home/v-huanxin/model_list/yoco-moe-30b-a3b-v3}"
 F16_MODEL="${MODEL_DIR}/yoco-moe-30b-a3b-v3-bitnet-f16/ggml-model-f16.gguf"
 I2S_MODEL="${MODEL_DIR}/yoco-moe-30b-a3b-v3-bitnet-i2s/ggml-model-i2_s.gguf"
-BENCH="/home/huangxin/code_list/bitnet-moe-script/build_script/build_bin_yoco_moe/bin/llama-bench"
+BENCH="${BENCH:-${SCRIPT_DIR}/../build_script/build_bin_yoco_moe/bin/llama-bench}"
 THREADS=${1:-4}
 NUMA_NODE=${2:-""}
+# PROMPT_TOKENS=${PROMPT_TOKENS:-128,256,512,1024,2048,4096,8192,16384,32768,65536}
+# GEN_TOKENS=${GEN_TOKENS:-16,256,1024,2048}
+PROMPT_TOKENS=${PROMPT_TOKENS:-128,256,512,1024}
+GEN_TOKENS=${GEN_TOKENS:-16,32,64,128,256}
+REPETITIONS=${REPETITIONS:-3}
+BATCH_SIZE=${BATCH_SIZE:-2048}
+UBATCH_SIZE=${UBATCH_SIZE:-512}
 
 # Build CPU affinity prefix
 TASKSET=""
@@ -50,42 +60,46 @@ for m in "$F16_MODEL" "$I2S_MODEL"; do
 done
 
 # Check bench binary
-if [ ! -f "$BENCH" ]; then
-    echo "ERROR: llama-bench not found: $BENCH"
-    echo "Run build_script/build_yoco_u.sh first."
+if [ ! -x "$BENCH" ]; then
+    echo "ERROR: llama-bench not found or not executable: $BENCH"
+    echo "Run build_script/build_yoco_moe_models.sh first."
     exit 1
 fi
 
 echo "--- Model Sizes ---"
-echo "  F16:  $(du -h $F16_MODEL | cut -f1)"
-echo "  I2_S: $(du -h $I2S_MODEL | cut -f1)"
+echo "  F16:  $(du -h "$F16_MODEL" | cut -f1)"
+echo "  I2_S: $(du -h "$I2S_MODEL" | cut -f1)"
 echo
 
-# echo "--- F16 Benchmark ---"
-# $TASKSET $BENCH -m $F16_MODEL -t $THREADS -p 128,256,512,1024 -n 16,32,64,128,256 -r 3 -ngl 0
+echo "--- F16 Benchmark ---"
+$TASKSET "$BENCH" -m "$F16_MODEL" -t "$THREADS" \
+    -p "$PROMPT_TOKENS" -n "$GEN_TOKENS" -r "$REPETITIONS" \
+    -ngl 0 -b "$BATCH_SIZE" -ub "$UBATCH_SIZE"
 
 # echo
 # echo "--- I2_S Benchmark ---"
 # $TASKSET $BENCH -m $I2S_MODEL -t $THREADS -p 128,256,512,1024 -n 16,32,64,128,256 -r 3 -ngl 0 || echo "⚠ I2_S benchmark failed."·
 
 echo
-echo "--- I2_S Benchmark: Long Sequence ---"
-$TASKSET $BENCH -m $I2S_MODEL -t $THREADS -p 128,256,512,1024,2048,4096,8192,16384,32768,65536 -n 16,256,1024,2048 -r 3 -ngl 0 -b 4096 -ub 1024 || echo "⚠ I2_S benchmark failed."
+echo "--- I2_S Benchmark ---"
+$TASKSET "$BENCH" -m "$I2S_MODEL" -t "$THREADS" \
+    -p "$PROMPT_TOKENS" -n "$GEN_TOKENS" -r "$REPETITIONS" \
+    -ngl 0 -b "$BATCH_SIZE" -ub "$UBATCH_SIZE"
 
 echo
 echo "Done."
 
 # 4线程
-# numactl --physcpubind=0-3 --membind=0 bash /home/huangxin/code_list/bitnet-moe-script/benchmark_script/benchmark_yoco_moe_30b_a3b_v3_cpu.sh 4
+# numactl --physcpubind=0-3 --membind=0 bash /home/v-huanxin/code_list/bitnet-moe-script/benchmark_script/benchmark_yoco_moe_30b_a3b_v3_cpu.sh 4
 
 # 8线程
-# numactl --physcpubind=0-7 --membind=0 bash /home/huangxin/code_list/bitnet-moe-script/benchmark_script/benchmark_yoco_moe_30b_a3b_v3_cpu.sh 8
+# numactl --physcpubind=0-7 --membind=0 bash /home/v-huanxin/code_list/bitnet-moe-script/benchmark_script/benchmark_yoco_moe_30b_a3b_v3_cpu.sh 8
 
 # 12线程
-# numactl --physcpubind=0-11 --membind=0 bash /home/huangxin/code_list/bitnet-moe-script/benchmark_script/benchmark_yoco_moe_30b_a3b_v3_cpu.sh 12
+# numactl --physcpubind=0-11 --membind=0 bash /home/v-huanxin/code_list/bitnet-moe-script/benchmark_script/benchmark_yoco_moe_30b_a3b_v3_cpu.sh 12
 
 # 16线程
-# numactl --physcpubind=0-15 --membind=0 bash /home/huangxin/code_list/bitnet-moe-script/benchmark_script/benchmark_yoco_moe_30b_a3b_v3_cpu.sh 16
+# numactl --physcpubind=0-15 --membind=0 bash /home/v-huanxin/code_list/bitnet-moe-script/benchmark_script/benchmark_yoco_moe_30b_a3b_v3_cpu.sh 16
 
 # 32线程
-# numactl --physcpubind=0-31 --membind=0 bash /home/huangxin/code_list/bitnet-moe-script/benchmark_script/benchmark_yoco_moe_30b_a3b_v3_cpu.sh 32
+# numactl --physcpubind=0-31 --membind=0 bash /home/v-huanxin/code_list/bitnet-moe-script/benchmark_script/benchmark_yoco_moe_30b_a3b_v3_cpu.sh 32

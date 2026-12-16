@@ -2,16 +2,16 @@
 # ==========================================================
 # 构建 BitNet llama.cpp 二进制（用于 YOCO-U 模型 F16 vs I2_S benchmark）
 #
-# 源码: /home/huangxin/code_list/BitNet
+# 源码: 相对于脚本目录的 ../../BitNet
 # llama.cpp: 3rdparty/llama.cpp 当前 HEAD
 #
 # 目的: 编译支持 YOCO-U 架构推理的 llama-bench / llama-quantize 等工具
 # ==========================================================
 set -e
 
-BITNET_DIR="/home/huangxin/code_list/BitNet"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+BITNET_DIR="$(cd -- "${SCRIPT_DIR}/../../BitNet" && pwd)"
 LLAMA_DIR="${BITNET_DIR}/3rdparty/llama.cpp"
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 BUILD_DIR="${SCRIPT_DIR}/build_bin_yoco_moe"
 
